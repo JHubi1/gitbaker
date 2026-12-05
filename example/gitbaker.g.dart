@@ -8,7 +8,7 @@
 /// See <https://pub.dev/packages/gitbaker> for more information. To update or
 /// regenerate this file, run `dart run gitbaker` somewhere in this repository.
 ///
-/// Last generated: 2025-09-08T18:13:14
+/// Last generated: 2026-12-05T16:30:12
 library;
 
 enum RemoteType { fetch, push, unknown }
@@ -396,8 +396,11 @@ final class GitBaker {
   ];
 
   /// The default branch of the repository, usually "main" or "master".
-  static final Branch defaultBranch = branches.singleWhere(
-    (e) => e.name == "main",
+  // possibility of null if in CDI for example
+  // ignore: unnecessary_nullable_for_final_variable_declarations
+  static final Branch? defaultBranch = (branches as List<Branch?>).singleWhere(
+    (e) => e?.name == "main",
+    orElse: () => null,
   );
 
   /// The currently checked out branch of the repository.
@@ -407,6 +410,15 @@ final class GitBaker {
 
   /// List of uncommitted changes in the working tree of the repository.
   static final List<WorkspaceEntry> workspace = List.unmodifiable([
+    WorkspaceEntryChange._(
+      "bin/gitbaker.dart",
+      status: WorkspaceEntryStatus._fromLetters(".", "M"),
+      submoduleState: WorkspaceEntrySubmoduleState._(
+        commitChanged: false,
+        hasTrackedChanges: false,
+        hasUntrackedChanges: false,
+      ),
+    ),
     WorkspaceEntryChange._(
       "example/gitbaker.g.dart",
       status: WorkspaceEntryStatus._fromLetters(".", "M"),
@@ -426,7 +438,7 @@ final class GitBaker {
   static const List<Branch> branches = [
     Branch._(
       name: "main",
-      revision: 28,
+      revision: 29,
       ahead: 0,
       behind: 0,
       commits: [
@@ -459,6 +471,7 @@ final class GitBaker {
         "2afb8801a27c0399f7507f67a11902be14f606d4",
         "fd9ed3ce713f169e5528b9ea71233c840b5dfd47",
         "62be987ad6f6cc8f11fe71bf86ab907ea0c10f3c",
+        "a16ee5e57a7bb3ddff8216b4004b7338df757057",
       ],
     ),
   ];
@@ -754,6 +767,15 @@ final class GitBaker {
       author: "me@jhubi1.com",
       committer: "me@jhubi1.com",
     ),
+    Commit._(
+      "a16ee5e57a7bb3ddff8216b4004b7338df757057",
+      hashAbbreviated: "a16ee5e",
+      message: "Restored example",
+      date: DateTime.parse("2025-09-08T16:13:42.000Z"),
+      signed: true,
+      author: "me@jhubi1.com",
+      committer: "me@jhubi1.com",
+    ),
   ]);
 
   static Map<String, Object?> toJson() => {
@@ -761,7 +783,7 @@ final class GitBaker {
     "remote": remote.toJson(),
     "remotes": remotes.map((r) => r.toJson()).toList(),
     "members": members.map((m) => m.toJson()).toList(),
-    "defaultBranch": defaultBranch.name,
+    "defaultBranch": defaultBranch?.name,
     "currentBranch": currentBranch.name,
     "workspace": workspace.map((e) => e.toJson()).toList(),
     "branches": branches.map((b) => b.toJson()).toList(),

@@ -8,7 +8,27 @@ import 'package:yaml/yaml.dart';
 
 import 'generated/pubspec.g.dart' as info;
 
-CliSpin? spinner;
+String? _lastStep;
+CliSpin? _spinner;
+void success(String text, [String? symbol]) =>
+    stdout.hasTerminal
+        ? symbol == null
+            ? _spinner!.success(text)
+            : _spinner!.stopAndPersist(
+              symbol: AnsiEscape.green.format(symbol),
+              text: text,
+            )
+        : stderr.writeln("${symbol ?? "\u{2714}"} $text");
+void fail([String? text]) =>
+    stdout.hasTerminal
+        ? _spinner!.fail(text)
+        : stderr.writeln("\u{2716} ${text ?? _lastStep}");
+void step(String text) {
+  _lastStep = text;
+  if (!stdout.hasTerminal) return;
+  _spinner = CliSpin(text: text).start();
+}
+
 Map<String, dynamic> config = {
   "output": "lib/generated",
   "branches": [],
@@ -21,7 +41,10 @@ class AnsiEscape {
 
   @override
   String toString() => _value;
-  String format(String text) => "$_value$text$reset";
+  String format(String text) {
+    if (!stdout.hasTerminal) return text;
+    return "$_value$text$reset";
+  }
 
   AnsiEscape(Object value) {
     if (value is int) {
@@ -67,14 +90,12 @@ Future<RunResult> run(String executable, List<String> arguments) async {
 
 void main(_) async {
   start = DateTime.now();
-  spinner = CliSpin(text: "Acquainting workspace").start();
+  step("Acquainting workspace");
 
   try {
     run("git", ["--version"]);
   } catch (e) {
-    spinner!.fail(
-      "Git installation check failed. Is Git installed and in path?",
-    );
+    fail("Git installation check failed. Is Git installed and in path?");
     exit(1);
   }
 
@@ -87,9 +108,7 @@ void main(_) async {
       throw Exception();
     }
   } catch (e) {
-    spinner!.fail(
-      "Could not find Git repository in tree. Is this a Git repository?",
-    );
+    fail("Could not find Git repository in tree. Is this a Git repository?");
     exit(1);
   }
 
@@ -99,14 +118,14 @@ void main(_) async {
       "--show-toplevel",
     ])).stdout.toString().trim(),
   );
-  spinner!.success("Git version checked and repository found");
+  success("Git version checked and repository found");
 
-  spinner = CliSpin(text: "Loading configuration").start();
+  step("Loading configuration");
   var pubspecFile = File("${gitRoot.path}/pubspec.yaml");
   Map? pubspec;
 
   if (pubspecFile.existsSync()) {
-    spinner!.success(
+    success(
       "Using config from pubspec.yaml in Git root ${AnsiEscape.faint.format("(${pubspecFile.path})")}",
     );
     Directory.current = pubspecFile.parent;
@@ -114,13 +133,16 @@ void main(_) async {
   } else {
     pubspecFile = File("pubspec.yaml");
     if (pubspecFile.existsSync()) {
-      spinner!.success(
+      success(
         "Using config from pubspec.yaml in working directory ${AnsiEscape.faint.format("(${pubspecFile.path})")}",
       );
       Directory.current = pubspecFile.parent;
       pubspec = loadYaml(pubspecFile.readAsStringSync());
     } else {
-      spinner!.info("pubspec.yaml not found, skipping configuration loading");
+      success(
+        "pubspec.yaml not found, skipping configuration loading",
+        logSymbols.info,
+      );
     }
   }
 
@@ -161,14 +183,14 @@ void main(_) async {
     }
   }
 
-  spinner = CliSpin(text: "Locating output file").start();
+  step("Locating output file");
   Directory outputDir = Directory(config["output"]);
   if (!outputDir.existsSync()) {
     if (pubspec == null) {
-      spinner!.fail(
+      fail(
         "Unable to determine output directory with certainty, ${AnsiEscape.italic.format("panicked")}",
       );
-      print(
+      stderr.writeln(
         "This may be because:\n"
         " 1) You are not executing this command within a valid Dart project, or\n"
         " 2) There is no pubspec.yaml file in your project\n"
@@ -185,11 +207,11 @@ void main(_) async {
       outputFileExisted ? outputFile.readAsStringSync() : null;
   final write = outputFile.openSync(mode: FileMode.write);
   write.lockSync(FileLock.blockingExclusive);
-  spinner!.success(
+  success(
     "Output file located at ${outputFile.absolute.path.replaceAll("\\", "/")}",
   );
 
-  spinner = CliSpin(text: "Generating GitBaker file").start();
+  step("Generating GitBaker file");
   String content = "";
 
   void out([String? object = ""]) {
@@ -584,16 +606,35 @@ static const List<User> members = [""");
     }
     out("];");
 
-    final defaultBranch = ((await run("git", [
-        "rev-parse",
-        "--abbrev-ref",
-        "origin/HEAD",
-      ])).stdout.toString().trim().split("/")
-      ..removeWhere((e) => e == "origin")).join("/");
+    final branches =
+        (await run("git", ["branch", "--list"])).stdout
+            .toString()
+            .split("\n")
+            .where((e) => e.trim().isNotEmpty)
+            .map((e) => e.trim().substring(2))
+            .toList()
+          ..sort();
+
+    final defaultBranchRaw =
+        (await run("git", ["ls-remote", "--symref", "origin", "HEAD"])).stdout
+            .toString()
+            .trim()
+            .split("\n")
+            .firstOrNull
+            ?.split("\t")
+            .firstOrNull;
+    var defaultBranch =
+        defaultBranchRaw?.startsWith("ref:") ?? false
+            ? (defaultBranchRaw?.split(" ").elementAtOrNull(1)?.split("/")
+              ?..removeWhere((e) => e == "refs" || e == "heads"))?.join("/")
+            : null;
+    if (!branches.contains(defaultBranch)) defaultBranch = null;
     out(
       """
   /// The default branch of the repository, usually "main" or "master".
-static final Branch defaultBranch = branches.singleWhere((e) => e.name == ${escape(defaultBranch)});""",
+  // possibility of null if in CI/CD for example
+  // ignore: unnecessary_nullable_for_final_variable_declarations
+static final Branch? defaultBranch = ${defaultBranch != null ? "(branches as List<Branch?>).singleWhere((e) => e?.name == ${escape(defaultBranch)}, orElse: () => null)" : "null"};""",
     );
 
     final currentBranch = ((await run("git", [
@@ -609,7 +650,7 @@ static final Branch currentBranch = branches.singleWhere((e) => e.name == ${esca
     );
 
     out("""
-/// List of uncommitted changes in the working tree of the repository.
+  /// List of uncommitted changes in the working tree of the repository.
 static final List<WorkspaceEntry> workspace = List.unmodifiable([""");
     for (var entry in (await run("git", [
       "status",
@@ -690,14 +731,7 @@ static final List<WorkspaceEntry> workspace = List.unmodifiable([""");
   /// of the provided regular expressions are included. If it is empty or not
   /// set, all branches are included.
 static const List<Branch> branches = [""");
-    for (var branch
-        in (await run("git", ["branch", "--list"])).stdout
-            .toString()
-            .split("\n")
-            .where((e) => e.trim().isNotEmpty)
-            .map((e) => e.trim().substring(2))
-            .toList()
-          ..sort()) {
+    for (var branch in branches) {
       if (![defaultBranch, currentBranch].contains(branch) &&
           !regex.any((e) => e.hasMatch(branch))) {
         continue;
@@ -818,7 +852,7 @@ static Map<String, Object?> toJson() => {
   "remote": remote.toJson(),
   "remotes": remotes.map((r) => r.toJson()).toList(),
   "members": members.map((m) => m.toJson()).toList(),
-  "defaultBranch": defaultBranch.name,
+  "defaultBranch": defaultBranch?.name,
   "currentBranch": currentBranch.name,
   "workspace": workspace.map((e) => e.toJson()).toList(),
   "branches": branches.map((b) => b.toJson()).toList(),
@@ -835,13 +869,12 @@ static Map<String, Object?> toJson() => {
     );
     await write.close();
 
-    spinner!.stopAndPersist(
-      symbol: AnsiEscape.green.format("\u{2192}"),
-      text:
-          "Finished generating GitBaker file in ${DateTime.now().difference(start!).inMilliseconds}ms",
+    success(
+      "Finished generating GitBaker file in ${DateTime.now().difference(start!).inMilliseconds}ms",
+      "\u{2192}",
     );
   } catch (e, s) {
-    spinner?.fail();
+    fail();
     final spacer = "${AnsiEscape.faint}|${AnsiEscape.reset}";
 
     if (outputFileExisted && outputFileOldContent != null) {
