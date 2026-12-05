@@ -634,7 +634,7 @@ static const List<User> members = [""");
   /// The default branch of the repository, usually "main" or "master".
   // possibility of null if in CI/CD for example
   // ignore: unnecessary_nullable_for_final_variable_declarations
-static final Branch? defaultBranch = ${defaultBranch != null ? "(branches as List<Branch?>).singleWhere((e) => e?.name == ${escape(defaultBranch)})" : "null"};""",
+static final Branch? defaultBranch = ${defaultBranch != null ? "branches.singleWhereOrNull((e) => e.name == ${escape(defaultBranch)})" : "null"};""",
     );
 
     final currentBranch = ((await run("git", [
@@ -861,6 +861,23 @@ static Map<String, Object?> toJson() => {
 };""");
 
     out("}");
+
+    out("""
+
+extension _ListExtensions<T> on List<T> {
+  T? singleWhereOrNull(bool Function(T) test) {
+    late T match;
+    var hadMatch = false;
+    for (var element in this) {
+      if (test(element)) {
+        if (hadMatch) return null;
+        match = element;
+        hadMatch = true;
+      }
+    }
+    return hadMatch ? match : null;
+  }
+}""");
 
     await write.writeString(
       await (() async => DartFormatter(

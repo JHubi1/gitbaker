@@ -8,7 +8,7 @@
 /// See <https://pub.dev/packages/gitbaker> for more information. To update or
 /// regenerate this file, run `dart run gitbaker` somewhere in this repository.
 ///
-/// Last generated: 2026-12-05T17:03:46
+/// Last generated: 2026-12-05T17:24:10
 library;
 
 enum RemoteType { fetch, push, unknown }
@@ -260,10 +260,9 @@ abstract final class WorkspaceEntry {
   int get hashCode => Object.hash(path, _isUntracked, _isIgnored);
 
   Map<String, Object?> toJson() => {
-    "type":
-        _isUntracked
-            ? "untracked"
-            : (_isIgnored ? "ignored" : throw UnimplementedError()),
+    "type": _isUntracked
+        ? "untracked"
+        : (_isIgnored ? "ignored" : throw UnimplementedError()),
     "path": path,
   };
 }
@@ -357,11 +356,10 @@ final class GitBaker {
   /// exists, the first remote in [remotes] is used.
   static Remote get remote => remotes.firstWhere(
     (r) => r.name == "origin" && r.type == RemoteType.fetch,
-    orElse:
-        () => remotes.firstWhere(
-          (r) => r.type == RemoteType.fetch,
-          orElse: () => remotes.first,
-        ),
+    orElse: () => remotes.firstWhere(
+      (r) => r.type == RemoteType.fetch,
+      orElse: () => remotes.first,
+    ),
   );
 
   /// All remotes configured for this repository.
@@ -398,8 +396,8 @@ final class GitBaker {
   /// The default branch of the repository, usually "main" or "master".
   // possibility of null if in CI/CD for example
   // ignore: unnecessary_nullable_for_final_variable_declarations
-  static final Branch? defaultBranch = (branches as List<Branch?>).singleWhere(
-    (e) => e?.name == "main",
+  static final Branch? defaultBranch = branches.singleWhereOrNull(
+    (e) => e.name == "main",
   );
 
   /// The currently checked out branch of the repository.
@@ -437,6 +435,15 @@ final class GitBaker {
       ),
     ),
     WorkspaceEntryChange._(
+      "pubspec.lock",
+      status: WorkspaceEntryStatus._fromLetters(".", "M"),
+      submoduleState: WorkspaceEntrySubmoduleState._(
+        commitChanged: false,
+        hasTrackedChanges: false,
+        hasUntrackedChanges: false,
+      ),
+    ),
+    WorkspaceEntryChange._(
       "pubspec.yaml",
       status: WorkspaceEntryStatus._fromLetters(".", "M"),
       submoduleState: WorkspaceEntrySubmoduleState._(
@@ -455,7 +462,7 @@ final class GitBaker {
   static const List<Branch> branches = [
     Branch._(
       name: "main",
-      revision: 31,
+      revision: 32,
       ahead: 0,
       behind: 0,
       commits: [
@@ -491,6 +498,7 @@ final class GitBaker {
         "a16ee5e57a7bb3ddff8216b4004b7338df757057",
         "c722f154aaa97138e91cd4621d5c63008721a9d5",
         "7378eb2950a66ae527e29b0ad91fce0eec9efb61",
+        "b0188f752048ce57a6e2c988e5aed5906bb7864f",
       ],
     ),
   ];
@@ -513,6 +521,7 @@ final class GitBaker {
     Tag._(name: "0.1.1", commit: "aec90e9428c3b0abf1da9d760892870464161e41"),
     Tag._(name: "0.1.2", commit: "fd9ed3ce713f169e5528b9ea71233c840b5dfd47"),
     Tag._(name: "0.1.3", commit: "7378eb2950a66ae527e29b0ad91fce0eec9efb61"),
+    Tag._(name: "0.1.3+1", commit: "b0188f752048ce57a6e2c988e5aed5906bb7864f"),
   ];
 
   /// All commits in the repository, ordered from oldest to newest.
@@ -814,6 +823,15 @@ final class GitBaker {
       author: "me@jhubi1.com",
       committer: "me@jhubi1.com",
     ),
+    Commit._(
+      "b0188f752048ce57a6e2c988e5aed5906bb7864f",
+      hashAbbreviated: "b0188f7",
+      message: "Fixed handling of `defaultBranch`",
+      date: DateTime.parse("2026-12-05T16:04:20.000Z"),
+      signed: true,
+      author: "me@jhubi1.com",
+      committer: "me@jhubi1.com",
+    ),
   ]);
 
   static Map<String, Object?> toJson() => {
@@ -828,4 +846,19 @@ final class GitBaker {
     "tags": tags.map((t) => t.toJson()).toList(),
     "commits": commits.map((c) => c.toJson()).toList(),
   };
+}
+
+extension _ListExtensions<T> on List<T> {
+  T? singleWhereOrNull(bool Function(T) test) {
+    late T match;
+    var hadMatch = false;
+    for (var element in this) {
+      if (test(element)) {
+        if (hadMatch) return null;
+        match = element;
+        hadMatch = true;
+      }
+    }
+    return hadMatch ? match : null;
+  }
 }

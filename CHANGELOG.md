@@ -1,3 +1,7 @@
+## 0.1.3+2
+
+- Once again, fixed handling of `defaultBranch`
+
 ## 0.1.3+1
 
 - Fixed handling of `defaultBranch`
