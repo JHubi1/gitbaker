@@ -1,3 +1,8 @@
+## 0.1.3
+
+- Non-interactive terminals now get an improved output
+- `defaultBranch` is retrieved differently
+
 ## 0.1.2
 
 - The `Commit` class can now be compared using `==`
