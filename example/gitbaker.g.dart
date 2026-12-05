@@ -8,7 +8,7 @@
 /// See <https://pub.dev/packages/gitbaker> for more information. To update or
 /// regenerate this file, run `dart run gitbaker` somewhere in this repository.
 ///
-/// Last generated: 2026-12-05T16:30:12
+/// Last generated: 2026-12-05T17:03:46
 library;
 
 enum RemoteType { fetch, push, unknown }
@@ -396,11 +396,10 @@ final class GitBaker {
   ];
 
   /// The default branch of the repository, usually "main" or "master".
-  // possibility of null if in CDI for example
+  // possibility of null if in CI/CD for example
   // ignore: unnecessary_nullable_for_final_variable_declarations
   static final Branch? defaultBranch = (branches as List<Branch?>).singleWhere(
     (e) => e?.name == "main",
-    orElse: () => null,
   );
 
   /// The currently checked out branch of the repository.
@@ -410,6 +409,15 @@ final class GitBaker {
 
   /// List of uncommitted changes in the working tree of the repository.
   static final List<WorkspaceEntry> workspace = List.unmodifiable([
+    WorkspaceEntryChange._(
+      "CHANGELOG.md",
+      status: WorkspaceEntryStatus._fromLetters(".", "M"),
+      submoduleState: WorkspaceEntrySubmoduleState._(
+        commitChanged: false,
+        hasTrackedChanges: false,
+        hasUntrackedChanges: false,
+      ),
+    ),
     WorkspaceEntryChange._(
       "bin/gitbaker.dart",
       status: WorkspaceEntryStatus._fromLetters(".", "M"),
@@ -428,6 +436,15 @@ final class GitBaker {
         hasUntrackedChanges: false,
       ),
     ),
+    WorkspaceEntryChange._(
+      "pubspec.yaml",
+      status: WorkspaceEntryStatus._fromLetters(".", "M"),
+      submoduleState: WorkspaceEntrySubmoduleState._(
+        commitChanged: false,
+        hasTrackedChanges: false,
+        hasUntrackedChanges: false,
+      ),
+    ),
   ]);
 
   /// All branches in the repository.
@@ -438,7 +455,7 @@ final class GitBaker {
   static const List<Branch> branches = [
     Branch._(
       name: "main",
-      revision: 29,
+      revision: 31,
       ahead: 0,
       behind: 0,
       commits: [
@@ -472,6 +489,8 @@ final class GitBaker {
         "fd9ed3ce713f169e5528b9ea71233c840b5dfd47",
         "62be987ad6f6cc8f11fe71bf86ab907ea0c10f3c",
         "a16ee5e57a7bb3ddff8216b4004b7338df757057",
+        "c722f154aaa97138e91cd4621d5c63008721a9d5",
+        "7378eb2950a66ae527e29b0ad91fce0eec9efb61",
       ],
     ),
   ];
@@ -493,6 +512,7 @@ final class GitBaker {
     Tag._(name: "0.1.0", commit: "86db04bf378d50fe66f929767a98f44fa3f9e5f1"),
     Tag._(name: "0.1.1", commit: "aec90e9428c3b0abf1da9d760892870464161e41"),
     Tag._(name: "0.1.2", commit: "fd9ed3ce713f169e5528b9ea71233c840b5dfd47"),
+    Tag._(name: "0.1.3", commit: "7378eb2950a66ae527e29b0ad91fce0eec9efb61"),
   ];
 
   /// All commits in the repository, ordered from oldest to newest.
@@ -772,6 +792,24 @@ final class GitBaker {
       hashAbbreviated: "a16ee5e",
       message: "Restored example",
       date: DateTime.parse("2025-09-08T16:13:42.000Z"),
+      signed: true,
+      author: "me@jhubi1.com",
+      committer: "me@jhubi1.com",
+    ),
+    Commit._(
+      "c722f154aaa97138e91cd4621d5c63008721a9d5",
+      hashAbbreviated: "c722f15",
+      message: "Improved handling in deployment platforms",
+      date: DateTime.parse("2026-12-05T15:36:22.000Z"),
+      signed: true,
+      author: "me@jhubi1.com",
+      committer: "me@jhubi1.com",
+    ),
+    Commit._(
+      "7378eb2950a66ae527e29b0ad91fce0eec9efb61",
+      hashAbbreviated: "7378eb2",
+      message: "Updated version",
+      date: DateTime.parse("2026-12-05T15:38:16.000Z"),
       signed: true,
       author: "me@jhubi1.com",
       committer: "me@jhubi1.com",

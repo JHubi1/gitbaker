@@ -634,7 +634,7 @@ static const List<User> members = [""");
   /// The default branch of the repository, usually "main" or "master".
   // possibility of null if in CI/CD for example
   // ignore: unnecessary_nullable_for_final_variable_declarations
-static final Branch? defaultBranch = ${defaultBranch != null ? "(branches as List<Branch?>).singleWhere((e) => e?.name == ${escape(defaultBranch)}, orElse: () => null)" : "null"};""",
+static final Branch? defaultBranch = ${defaultBranch != null ? "(branches as List<Branch?>).singleWhere((e) => e?.name == ${escape(defaultBranch)})" : "null"};""",
     );
 
     final currentBranch = ((await run("git", [

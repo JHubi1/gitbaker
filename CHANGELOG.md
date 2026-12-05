@@ -1,3 +1,7 @@
+## 0.1.3+1
+
+- Fixed handling of `defaultBranch`
+
 ## 0.1.3
 
 - Non-interactive terminals now get an improved output
